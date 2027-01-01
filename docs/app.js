@@ -73,8 +73,22 @@ async function init(){
   // rodada e pesquisas se descolam: a rodada é diária, mas nem todo dia sai pesquisa nova
   const pd = FC.polls_date && FC.polls_date !== FC.generated_at
     ? ` · pesquisas até ${new Date(FC.polls_date + 'T00:00:00').toLocaleDateString('pt-BR')}` : '';
-  $('#subtitle').textContent = `Governador, Senado e Presidente — modelo de chapa executiva. Faltam ${FC.days_to_election} dias para o 1º turno (04/10/2026).`;
-  $('#meta').textContent = `Atualizado em ${d.toLocaleDateString('pt-BR')}${pd} · fonte: ${FC.source} · os pesos do modelo refletem ${FC.days_to_election} dias até a eleição.`;
+  // depois do 1º turno a contagem fica negativa ("Faltam -48 dias"): a página vira arquivo
+  const dte = FC.days_to_election;
+  const encerrada = typeof dte === 'number' && dte < 0;
+  const base = 'Governador, Senado e Presidente — modelo de chapa executiva.';
+  if(encerrada){
+    const tag = document.querySelector('h1 .tag');
+    if(tag) tag.textContent = 'arquivo';
+    $('#subtitle').textContent = `${base} Eleição encerrada (1º turno em 04/10/2026, 2º turno em 25/10/2026); página mantida como arquivo.`;
+    $('#meta').textContent = `Última rodada do modelo em ${d.toLocaleDateString('pt-BR')}${pd} · fonte: ${FC.source}.`;
+  }else{
+    const falta = dte === 0 ? 'O 1º turno é hoje (04/10/2026).'
+      : dte === 1 ? 'Falta 1 dia para o 1º turno (04/10/2026).'
+      : `Faltam ${dte} dias para o 1º turno (04/10/2026).`;
+    $('#subtitle').textContent = `${base} ${falta}`;
+    $('#meta').textContent = `Atualizado em ${d.toLocaleDateString('pt-BR')}${pd} · fonte: ${FC.source} · os pesos do modelo refletem ${dte} ${dte === 1 ? 'dia' : 'dias'} até a eleição.`;
+  }
 
   try{ selfCheckSim(); }catch(e){ console.error(e); }
   restoreResearchLocation();
